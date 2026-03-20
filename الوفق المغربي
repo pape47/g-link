@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الوفق المغربي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { 
+  font-family: 'Cairo', sans-serif; 
+  background: #f4f7f6; 
+  color: #333; 
+}
+#app { padding: 2rem; text-align: center; max-width: 900px; margin: 0 auto; transition: 0.3s; }
+.header { margin-bottom: 1.5rem; }
+.header h1 { font-size: 32px; color: #7a5c00; border-bottom: 2px solid #c9a227; display: inline-block; padding-bottom: 8px; }
+
+.controls { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; justify-content: center; margin-bottom: 1.5rem; background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #eee; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.group { display: flex; flex-direction: column; gap: 8px; text-align: right; }
+.group label { font-size: 14px; font-weight: 600; color: #555; }
+input { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; font-family: 'Cairo', sans-serif; outline: none; transition: border 0.3s; text-align: center; }
+input:focus { border-color: #c9a227; }
+.abjad-info { font-size: 13px; color: #c9a227; margin-top: 5px; font-weight: bold; }
+
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;}
+.btn { padding: 10px 20px; background: #c9a227; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: 'Cairo', sans-serif; font-size: 15px; transition: 0.2s;}
+.btn:hover { background: #b08e22; }
+.btn-small { padding: 5px 10px; font-size: 12px; background: #3f7ac8; margin-top: 5px; }
+.btn-small:hover { background: #2f65a8; }
+.btn-print { background: #2c3e50; }
+.btn-print:hover { background: #1a252f; }
+.btn-export { background: #27ae60; }
+.btn-export:hover { background: #219150; }
+
+.stats-row { display: flex; gap: 12px; margin-bottom: 1.5rem; justify-content: center; flex-direction: row-reverse; }
+.stat-card { background: white; padding: 12px 20px; border-radius: 8px; border: 1px solid #eee; text-align: center; min-width: 140px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+.slabel { font-size: 12px; color: #888; font-weight: 600; }
+.svalue { font-size: 22px; font-weight: bold; color: #222; margin-top: 4px; }
+
+.table-wrap { overflow: auto; background: white; border-radius: 8px; border: 1px solid #ddd; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 20px; }
+table { border-collapse: collapse; margin: 0 auto; direction: ltr; }
+td { border: 1px solid #ddd; width: 70px; height: 65px; text-align: center; font-size: 24px; position: relative; cursor: pointer; transition: 0.2s; }
+
+/* Styles normaux */
+.center-cell { background: #fffdf5; color: #c9a227; font-weight: bold; border: 2px solid #c9a227; }
+.fracture-cell { background: #eef6ff !important; border: 2px solid #3f7ac8 !important; color: #185fa5; }
+.fracture-cell::after { content: 'الكسر'; position: absolute; font-size: 10px; bottom: 2px; left: 50%; transform: translateX(-50%); color: #3f7ac8; font-weight: bold; }
+
+/* Styles de clic (lignes/colonnes) */
+.highlight { background: #fcf8e8 !important; }
+.active-cell { background: #c9a227 !important; color: white !important; }
+
+/* Styles pour le survol de la séquence (le cheminement) */
+.hover-origin { transform: scale(1.05); z-index: 10; border: 2px solid #4CAF50 !important; box-shadow: 0 0 10px rgba(76, 175, 80, 0.4); }
+.next-1 { background: #e8f5e9 !important; border: 2px solid #4CAF50 !important; color: #2e7d32 !important; font-weight: bold; }
+.next-1::before { content: '+1'; position: absolute; font-size: 10px; top: 2px; right: 2px; color: #4CAF50; }
+.next-2 { background: #e3f2fd !important; border: 2px solid #2196F3 !important; color: #1565c0 !important; font-weight: bold; }
+.next-2::before { content: '+2'; position: absolute; font-size: 10px; top: 2px; right: 2px; color: #2196F3; }
+
+#infoBox { padding: 15px; background: #fff; border-radius: 8px; border-right: 5px solid #c9a227; font-size: 16px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+@media print { 
+  body { background: white; }
+  .controls, #infoBox { display: none !important; } 
+  .table-wrap { box-shadow: none; border: none; }
+  td { border: 2px solid #000; width: 80px; height: 80px; color: #000 !important; }
+  .fracture-cell, .center-cell { background: transparent !important; border: 2px solid #000 !important; }
+  .header h1 { color: #000; border-bottom: 2px solid #000; }
+  .stat-card { border: 1px solid #000; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <h1 id="displayTitle">الوفق المغربي</h1>
+  </div>
+
+  <div class="controls" id="controlsArea">
+    <div class="group">
+      <label>الاسم (حساب الجمل المغربي)</label>
+      <input type="text" id="titleInput" placeholder="أدخل الاسم هنا" oninput="handleTitleInput()">
+      <div id="abjadValue" class="abjad-info">حساب الجمل: ٠</div>
+      <button class="btn btn-small" onclick="useAbjad()">اعتماد هذا المجموع</button>
+    </div>
+    <div class="group">
+      <label>المقاس (وتر)</label>
+      <input type="number" id="sizeInput" value="3" min="3" step="2">
+    </div>
+    <div class="group">
+      <label>المجموع المطلوب</label>
+      <input type="number" id="targetSum" placeholder="اختياري">
+    </div>
+    <div class="btn-group">
+      <button class="btn" onclick="buildSquare()">توليد الوفق</button>
+      <button class="btn btn-print" onclick="window.print()">طباعة</button>
+      <button class="btn btn-export" onclick="exportToImage()" id="exportBtn">حفظ كصورة</button>
+    </div>
+  </div>
+
+  <div id="statsRow" class="stats-row"></div>
+  <div class="table-wrap" id="tableWrap"></div>
+  <div id="infoBox">أدخل اسماً أو اضغط على خلية لمعرفة مجموعها. مرر الفأرة لرؤية خط السير.</div>
+</div>
+
+<script>
+let currentSquare = [];
+let baseSquare = []; 
+let finalSum = 0;
+let fracturePos = {r: -1, c: -1};
+let currentAbjad = 0;
+
+const abjadMap = {
+  'ا': 1, 'أ': 1, 'إ': 1, 'آ': 1, 'ب': 2, 'ج': 3, 'د': 4, 'ه': 5, 'و': 6, 'ز': 7, 'ح': 8, 'ط': 9,
+  'ي': 10, 'ى': 10, 'ك': 20, 'ل': 30, 'م': 40, 'ن': 50, 
+  'ص': 60, 'ع': 70, 'ف': 80, 'ض': 90, 
+  'ق': 100, 'ر': 200, 'س': 300, 'ت': 400, 
+  'ث': 500, 'خ': 600, 'ذ': 700, 
+  'ظ': 800, 'غ': 900, 'ش': 1000, 
+  'ة': 5, 'ؤ': 6, 'ئ': 10, 'ء': 1
+};
+
+function toArabicDigits(num) {
+  const id = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  return num.toString().replace(/[0-9]/g, (w) => id[+w]);
+}
+
+function calculateAbjad(text) {
+  let sum = 0;
+  for (let char of text) {
+    if (abjadMap[char]) sum += abjadMap[char];
+  }
+  return sum;
+}
+
+function handleTitleInput() {
+  const text = document.getElementById('titleInput').value;
+  document.getElementById('displayTitle').innerText = text || "الوفق المغربي";
+  currentAbjad = calculateAbjad(text);
+  document.getElementById('abjadValue').innerText = `حساب الجمل المغربي: ${toArabicDigits(currentAbjad)}`;
+}
+
+function useAbjad() {
+  if (currentAbjad > 0) {
+    document.getElementById('targetSum').value = currentAbjad;
+  }
+}
+
+function siamMagicSquare(n) {
+  const sq = Array.from({length: n}, () => new Array(n).fill(0));
+  let r = 0, c = Math.floor(n / 2);
+  for (let num = 1; num <= n * n; num++) {
+    sq[r][c] = num;
+    let nr = (r - 1 + n) % n;
+    let nc = (c + 1) % n;
+    if (sq[nr][nc] !== 0) { nr = (r + 1) % n; nc = c; }
+    r = nr; c = nc;
+  }
+  return sq;
+}
+
+function buildSquare() {
+  let sizeInputEl = document.getElementById('sizeInput');
+  let n = parseInt(sizeInputEl.value);
+  
+  if (n % 2 === 0) {
+    n++;
+    sizeInputEl.value = n;
+  }
+  
+  let target = parseInt(document.getElementById('targetSum').value);
+  
+  baseSquare = siamMagicSquare(n);
+  
+  let sq = JSON.parse(JSON.stringify(baseSquare));
+  let baseSum = n * (n * n + 1) / 2;
+  fracturePos = {r: -1, c: -1};
+
+  if (!isNaN(target) && target >= baseSum) {
+    let diff = target - baseSum;
+    let quotient = Math.floor(diff / n);
+    let reste = diff % n;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        sq[r][c] += quotient;
+        if (sq[r][c] === (n * n + quotient)) {
+          sq[r][c] += reste;
+          fracturePos = {r, c};
+        }
+      }
+    }
+    finalSum = target;
+  } else {
+    finalSum = baseSum;
+    if (target < baseSum && !isNaN(target)) alert("المجموع المطلوب صغير جداً بالنسبة لهذا المقاس.");
+  }
+
+  currentSquare = sq;
+  render(n);
+  document.getElementById('infoBox').innerHTML = "اضغط على أي خلية لمعرفة مجموعها. مرر الفأرة فوق رقم لرؤية الأرقام الموالية له.";
+}
+
+function render(n) {
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="slabel">المجموع المستخرج</div><div class="svalue">${toArabicDigits(finalSum)}</div></div>
+    <div class="stat-card"><div class="slabel">القاعدة المعتمدة</div><div class="svalue">جمل مغربي</div></div>
+  `;
+
+  let html = '<table>';
+  for (let r = 0; r < n; r++) {
+    html += '<tr>';
+    for (let c = 0; c < n; c++) {
+      let cls = (r === fracturePos.r && c === fracturePos.c) ? 'fracture-cell' : 
+                (r === Math.floor(n/2) && c === Math.floor(n/2)) ? 'center-cell' : '';
+      
+      let rank = baseSquare[r][c];
+      html += `<td class="${cls}" data-r="${r}" data-c="${c}" data-rank="${rank}" 
+                   onclick="highlight(this, ${r}, ${c})"
+                   onmouseenter="showSequence(this, ${rank})"
+                   onmouseleave="hideSequence()">
+                   ${toArabicDigits(currentSquare[r][c])}
+               </td>`;
+    }
+    html += '</tr>';
+  }
+  document.getElementById('tableWrap').innerHTML = html + '</table>';
+}
+
+function highlight(el, r, c) {
+  document.querySelectorAll('td').forEach(td => td.classList.remove('highlight', 'active-cell'));
+  document.querySelectorAll(`td[data-r="${r}"]`).forEach(td => td.classList.add('highlight'));
+  document.querySelectorAll(`td[data-c="${c}"]`).forEach(td => td.classList.add('highlight'));
+  el.classList.add('active-cell');
+  
+  let rowSum = currentSquare[r].reduce((a, b) => a + b, 0);
+  let colSum = 0;
+  for(let i = 0; i < currentSquare.length; i++) {
+      colSum += currentSquare[i][c];
+  }
+
+  document.getElementById('infoBox').innerHTML = `مجموع السطر: <b>${toArabicDigits(rowSum)}</b> | مجموع العمود: <b>${toArabicDigits(colSum)}</b>`;
+}
+
+function showSequence(el, rank) {
+    el.classList.add('hover-origin');
+    let next1 = document.querySelector(`td[data-rank="${rank + 1}"]`);
+    let next2 = document.querySelector(`td[data-rank="${rank + 2}"]`);
+    
+    if (next1) next1.classList.add('next-1');
+    if (next2) next2.classList.add('next-2');
+}
+
+function hideSequence() {
+    document.querySelectorAll('td').forEach(td => {
+        td.classList.remove('hover-origin', 'next-1', 'next-2');
+    });
+}
+
+// Nouvelle fonction pour l'exportation en image
+function exportToImage() {
+    let btn = document.getElementById('exportBtn');
+    let originalText = btn.innerText;
+    btn.innerText = "جاري الحفظ...";
+    
+    // Masquer les éléments non désirés dans l'image finale
+    document.getElementById('controlsArea').style.display = 'none';
+    document.getElementById('infoBox').style.display = 'none';
+    
+    // Nettoyer les sélections actives avant la capture
+    hideSequence();
+    document.querySelectorAll('td').forEach(td => td.classList.remove('highlight', 'active-cell'));
+
+    const captureArea = document.getElementById('app');
+
+    html2canvas(captureArea, {
+        backgroundColor: '#f4f7f6', // Garder la couleur de fond
+        scale: 2 // Améliorer la qualité de l'image
+    }).then(canvas => {
+        // Restaurer l'affichage
+        document.getElementById('controlsArea').style.display = 'flex';
+        document.getElementById('infoBox').style.display = 'block';
+        btn.innerText = originalText;
+
+        // Créer le lien de téléchargement
+        let link = document.createElement('a');
+        let title = document.getElementById('displayTitle').innerText.replace(/\s+/g, '_');
+        link.download = `Wafq_${title}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }).catch(err => {
+        console.error("Erreur lors de la capture : ", err);
+        // Restaurer l'affichage en cas d'erreur
+        document.getElementById('controlsArea').style.display = 'flex';
+        document.getElementById('infoBox').style.display = 'block';
+        btn.innerText = originalText;
+        alert("حدث خطأ أثناء حفظ الصورة.");
+    });
+}
+
+buildSquare();
+</script>
+</body>
+</html>
